@@ -1,0 +1,148 @@
+spring:
+  datasource:
+    url: jdbc:sqlite:data/student.db
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      maximum-pool-size: 3
+
+  sql:
+    init:
+      mode: always
+
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    com.mphasis: DEBUG
+    com.mphasis.axiomdsf.business: ERROR
+    com.mphasis.axiomdsf.business.service.CopilotAgentService: INFO
+    com.mphasis.axiomdsf.business.service.OrchestratorService: INFO
+    com.mphasis.axiomdsf.business.service.FileStorageService: INFO
+    com.mphasis.axiomdsf.persistence: ERROR
+    com.mphasis.axiomdsf.resource: ERROR
+    org.hibernate.SQL: ERROR
+    org.hibernate.type.descriptor.sql.BasicBinder: ERROR
+
+# Agent execution provider: copilot-cli (default) | github-api
+agent:
+  execution:
+    provider: copilot-cli
+
+  pipeline:
+    agents:
+      - agentType: REQUIREMENT
+        agentName: RequirementAnalysisRefinementAgent
+        agentFilePath: Requirement-Agent.md
+        outputDirectory: requirement
+        nextAgent: HLSAgent
+        executionOrder: 1
+        enabled: true
+        dependencies: []
+
+      - agentType: HLS
+        agentName: HLSAgent
+        agentFilePath: High-Level-Solution-Agent.md
+        outputDirectory: hls
+        nextAgent: HLDAgent
+        executionOrder: 2
+        enabled: true
+        dependencies:
+          - REQUIREMENT
+
+      - agentType: HLD
+        agentName: HLDAgent
+        agentFilePath: High-Level-Design-Agent.md
+        outputDirectory: hld
+        nextAgent: UserStoryAgent
+        executionOrder: 3
+        enabled: true
+        dependencies:
+          - HLS
+          - REQUIREMENT
+
+      - agentType: USER_STORY
+        agentName: UserStoryAgent
+        agentFilePath: User-Story-Agent.md
+        outputDirectory: userstory
+        nextAgent: LLDAgent
+        executionOrder: 4
+        enabled: true
+        dependencies:
+          - HLD
+
+      - agentType: LLD
+        agentName: LLDAgent
+        agentFilePath: Low-Level-Design-Agent.md
+        outputDirectory: lld
+        nextAgent: TDDAgent
+        executionOrder: 5
+        enabled: true
+        dependencies:
+          - HLD
+          - USER_STORY
+
+      - agentType: TDD
+        agentName: TDDAgent
+        agentFilePath: Test-Driven-Development-Agent.md
+        outputDirectory: tdd
+        nextAgent: BDDAgent
+        executionOrder: 6
+        enabled: true
+        dependencies:
+          - USER_STORY
+          - LLD
+
+      - agentType: BDD
+        agentName: BDDAgent
+        agentFilePath: Behaviour-Driven-Development-Agent.md
+        outputDirectory: bdd
+        nextAgent: CodingAgent
+        executionOrder: 7
+        enabled: true
+        dependencies:
+          - USER_STORY
+          - TDD
+
+      - agentType: CODING
+        agentName: CodingAgent
+        agentFilePath: Coding-Agent.md
+        outputDirectory: coding
+        nextAgent: StaticCodeAnalysisAgent
+        executionOrder: 8
+        enabled: true
+        dependencies:
+          - LLD
+          - TDD
+
+      - agentType: STATIC_CODE_ANALYSIS
+        agentName: StaticCodeAnalysisAgent
+        agentFilePath: Static-Code-Analysis-Agent.md
+        outputDirectory: staticcodeanalysis
+        nextAgent: SecurityAgent
+        executionOrder: 9
+        enabled: true
+        dependencies:
+          - CODING
+
+      - agentType: SECURITY
+        agentName: SecurityAgent
+        agentFilePath: Security-Agent.md
+        outputDirectory: security
+        nextAgent: null
+        executionOrder: 10
+        enabled: true
+        dependencies:
+          - CODING
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
